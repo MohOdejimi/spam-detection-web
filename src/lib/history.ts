@@ -9,8 +9,16 @@ const EMPTY: HistoryEntry[] = [];
 let cachedRaw: string | null = null;
 let cachedEntries: HistoryEntry[] = EMPTY;
 
+function getRaw(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function read(): HistoryEntry[] {
-  const raw = window.localStorage.getItem(STORAGE_KEY);
+  const raw = getRaw();
   if (raw === cachedRaw) return cachedEntries;
   cachedRaw = raw;
   try {
@@ -23,7 +31,11 @@ function read(): HistoryEntry[] {
 }
 
 function write(entries: HistoryEntry[]) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    return;
+  }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
