@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Spam Detection Web
 
-## Getting Started
+Web interface for [spam-detection-api](https://github.com/MohOdejimi/spam-detection-api), a FastAPI service that classifies SMS messages as `spam` or `ham` with a Multinomial Naive Bayes model.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Classify a message and see the verdict with the model's confidence
+- Sample spam and ham messages to try the model quickly
+- Live API health indicator (polls `GET /health` every 30s)
+- Model details panel: algorithm, accuracy, vocabulary size, and per-class precision/recall/F1 from `GET /model-info`
+- Last 10 checks saved in the browser (`localStorage`); click one to load it again
+- Clear errors for validation failures (422) and an unreachable API (502)
+- Light and dark mode, `Ctrl`/`Cmd` + `Enter` to submit
+
+## Architecture
+
+```
+Browser ──▶ Next.js (this app)
+              ├─ /              React UI (client components)
+              └─ /api/predict    ──▶ POST {SPAM_API_URL}/predict
+                 /api/health     ──▶ GET  {SPAM_API_URL}/health
+                 /api/model-info ──▶ GET  {SPAM_API_URL}/model-info
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The browser only calls this app's own `/api/*` Route Handlers, which forward requests to the FastAPI service on the server side. This means:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- No CORS setup is needed on the API for the deployed frontend's origin
+- The site can be served over HTTPS even when the API is plain HTTP on a VM (no mixed-content blocking)
+- The API address is configured in one server-side variable and never shipped to the browser
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | Purpose |
+|---|---|
+| `src/app/page.tsx` | Page layout and header |
+| `src/components/` | `SpamChecker`, `ResultCard`, `ModelInfoPanel`, `HistoryList`, `HealthBadge` |
+| `src/app/api/*/route.ts` | Proxy Route Handlers |
+| `src/lib/spam-api.ts` | Server-side fetch to the API (10s timeout, 502 on failure) |
+| `src/lib/client.ts` | Browser-side API client and error messages |
+| `src/lib/history.ts` | `localStorage` history store |
 
-## Learn More
+## Configuration
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Default | Description |
+|---|---|---|
+| `SPAM_API_URL` | `http://localhost:8000` | Base URL of the spam-detection-api service. Read on the server only. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Copy `.env.example` to `.env.local` and set `SPAM_API_URL` to point at another instance, for example your Azure VM.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Local development
 
-## Deploy on Vercel
+Prerequisites: Node.js 20+ and a running spam-detection-api.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+# 1. Start the API (in the spam-detection-api repo)
+docker compose up -d --build
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# 2. Start the web app (in this repo)
+npm install
+cp .env.example .env.local   # optional, defaults to http://localhost:8000
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint |
