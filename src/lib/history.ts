@@ -53,7 +53,7 @@ export function useHistory() {
 }
 
 export function addToHistory(result: PredictResponse) {
-  const entry: HistoryEntry = { ...result, id: crypto.randomUUID(), checkedAt: Date.now() };
+  const entry: HistoryEntry = { ...result, id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, checkedAt: Date.now() };
   write([entry, ...read()].slice(0, MAX_ENTRIES));
 }
 
