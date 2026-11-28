@@ -92,7 +92,11 @@ export function SpamChecker() {
             maxLength={MAX_LENGTH}
             placeholder="Paste an SMS or short message here…"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setResult(null);
+              setError(null);
+            }}
             onKeyDown={handleKeyDown}
             className="mt-2 block w-full resize-y rounded-xl border border-zinc-300 bg-zinc-50 p-3 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:bg-zinc-950"
           />
